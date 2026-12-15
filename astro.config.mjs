@@ -4,7 +4,7 @@ import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
 export default defineConfig({
-  site: 'https://aetherloka.pages.dev',
+  site: 'https://aetherloka.fatharasdigraa.workers.dev',
   integrations: [react(), sitemap()],
   vite: {
     plugins: [tailwindcss()],
