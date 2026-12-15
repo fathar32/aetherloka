@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Download,
-  ExternalLink,
   ShieldCheck,
   Copy,
   Check,
@@ -297,82 +296,52 @@ export default function DownloadCard({
             )}
           </dl>
 
-          {/* Primary Download CTA */}
+          {/* Download CTAs — semua paket (PC & Android/Universal) memakai gaya tombol utama yang seragam */}
           <div className="mt-4 space-y-2.5">
             {isDownloadable && primaryDownload ? (
-              !isSample && primaryDownload.url && primaryDownload.url !== '#' && !primaryDownload.url.includes('example') ? (
-                <a
-                  href={primaryDownload.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => {
-                    setLiveDownloads((c) => c + 1);
-                    setDownloadModal({ label: primaryDownload.label, isDemo: false });
-                  }}
-                  className="btn-primary w-full py-3 text-sm"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Unduh {type === 'patch' ? 'Patch' : 'Aplikasi'}</span>
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => triggerDownload(primaryDownload)}
-                  className="btn-primary w-full py-3 text-sm"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>Unduh {type === 'patch' ? 'Patch' : 'Aplikasi'}</span>
-                </button>
-              )
+              <>
+                {[primaryDownload, ...mirrors].map((item) => {
+                  const isRealUrl =
+                    !isSample &&
+                    Boolean(item.url) &&
+                    item.url !== '#' &&
+                    !item.url.includes('example');
+
+                  return isRealUrl ? (
+                    <a
+                      key={item.label}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => {
+                        setLiveDownloads((c) => c + 1);
+                        setDownloadModal({ label: item.label, isDemo: false });
+                      }}
+                      className="btn-primary w-full justify-center px-3.5 py-3 text-center text-xs leading-snug sm:text-[13px]"
+                    >
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </a>
+                  ) : (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => triggerDownload(item)}
+                      className="btn-primary w-full justify-center px-3.5 py-3 text-center text-xs leading-snug sm:text-[13px]"
+                    >
+                      <Download className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </button>
+                  );
+                })}
+                <p className="text-center text-[11px] text-ink-faint">
+                  Tautan langsung Google Drive · Bebas iklan &amp; safelink
+                </p>
+              </>
             ) : (
               <div className="flex items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-3 text-xs font-medium text-indigo-300">
                 <AlertCircle className="h-4 w-4" />
                 <span>Belum tersedia — pantau di Patch Radar</span>
-              </div>
-            )}
-
-            {isDownloadable && primaryDownload && (
-              <p className="text-center text-[11px] text-ink-faint">
-                {primaryDownload.label} · Bebas iklan & safelink
-              </p>
-            )}
-
-            {/* Mirrors / Platform Variants */}
-            {isDownloadable && mirrors.length > 0 && (
-              <div className="pt-1">
-                <div className="mb-1.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
-                  Pilihan Lain / Mirror
-                </div>
-                <div className={`grid gap-1.5 ${mirrors.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                  {mirrors.map((m) =>
-                    !isSample && m.url && m.url !== '#' && !m.url.includes('example') ? (
-                      <a
-                        key={m.label}
-                        href={m.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          setLiveDownloads((c) => c + 1);
-                          setDownloadModal({ label: m.label, isDemo: false });
-                        }}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
-                      >
-                        <span className="truncate">{m.label}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
-                      </a>
-                    ) : (
-                      <button
-                        key={m.label}
-                        type="button"
-                        onClick={() => triggerDownload(m)}
-                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
-                      >
-                        <span className="truncate">{m.label}</span>
-                        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
-                      </button>
-                    )
-                  )}
-                </div>
               </div>
             )}
           </div>

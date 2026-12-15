@@ -37,8 +37,7 @@ sha256: "5470e3670b89d84eb3c015ba4e54b4a51b262d7adef7b9db2b17111e0f1598c0"
 virusTotalSummary: "Open Source C# (source disertakan)"
 downloads:
   primary:
-    label: "Google Drive — ChronoCross_PS1_Patch_ID_v1.0.zip"
-    # Tempel link Google Drive kamu di bawah ini (ganti tanda #)
+    label: "Unduh Patch PS1 v1.0 (1,13 MB)"
     url: "https://drive.google.com/file/d/1X0NLDbc4RCrjL1eIZ-7-Dzn_VYRw8YYD/view?usp=drive_link"
   mirrors: []
 

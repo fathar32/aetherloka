@@ -38,10 +38,10 @@ sha256: "fbbc457a00ad06bc4a185c6fdf03f8836c5eb4c012091beafed102f360f64289"
 virusTotalSummary: "Open Source C# & Python (source disertakan)"
 downloads:
   primary:
-    label: "Patch PC v1.0.2 — Google Drive (2,29 MB)"
+    label: "Unduh Patch PC v1.0.2 (2,29 MB)"
     url: "https://drive.google.com/file/d/1to_YE8p13cse1ymeIxabF6iz_s9tIWWU/view?usp=drive_link"
   mirrors:
-    - label: "Patch Android & Universal v1.0.2 (.ppf/.xdelta — 4,32 MB)"
+    - label: "Unduh Patch Android / Universal v1.0.2 (4,32 MB)"
       url: "https://drive.google.com/file/d/1RcYmaujebrwh1k7r6PqUxgg4xQBsAKvC/view?usp=drive_link"
 
 highlights:
