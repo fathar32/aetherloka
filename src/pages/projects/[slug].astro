@@ -40,6 +40,7 @@ const related = allProjects
   .slice(0, 3);
 
 const sectionLinks = [
+  { href: '#unduh', label: 'Unduh' },
   p.beforeAfter.length > 0 && { href: '#komparasi', label: 'Before / After' },
   p.screenshots.length > 0 && { href: '#galeri', label: 'Screenshot' },
   { href: '#ringkasan', label: 'Ringkasan' },
@@ -478,8 +479,8 @@ const sectionLinks = [
         </section>
       </div>
 
-      <!-- RIGHT STICKY DOWNLOAD PANEL (4 cols) -->
-      <aside class="lg:sticky lg:top-24 lg:col-span-4">
+      <!-- RIGHT STICKY DOWNLOAD PANEL (4 cols — muncul di atas pada layar sempit/HP) -->
+      <aside id="unduh" class="order-first scroll-mt-24 lg:order-none lg:sticky lg:top-24 lg:col-span-4">
         <DownloadCard
           client:load
           projectTitle={p.title}

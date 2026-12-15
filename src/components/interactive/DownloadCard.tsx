@@ -300,14 +300,30 @@ export default function DownloadCard({
           {/* Primary Download CTA */}
           <div className="mt-4 space-y-2.5">
             {isDownloadable && primaryDownload ? (
-              <button
-                type="button"
-                onClick={() => triggerDownload(primaryDownload)}
-                className="btn-primary w-full py-3 text-sm"
-              >
-                <Download className="h-4 w-4" />
-                <span>Unduh {type === 'patch' ? 'Patch' : 'Aplikasi'}</span>
-              </button>
+              !isSample && primaryDownload.url && primaryDownload.url !== '#' && !primaryDownload.url.includes('example') ? (
+                <a
+                  href={primaryDownload.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => {
+                    setLiveDownloads((c) => c + 1);
+                    setDownloadModal({ label: primaryDownload.label, isDemo: false });
+                  }}
+                  className="btn-primary w-full py-3 text-sm"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Unduh {type === 'patch' ? 'Patch' : 'Aplikasi'}</span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => triggerDownload(primaryDownload)}
+                  className="btn-primary w-full py-3 text-sm"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>Unduh {type === 'patch' ? 'Patch' : 'Aplikasi'}</span>
+                </button>
+              )
             ) : (
               <div className="flex items-center justify-center gap-2 rounded-xl border border-indigo-400/30 bg-indigo-500/10 px-4 py-3 text-xs font-medium text-indigo-300">
                 <AlertCircle className="h-4 w-4" />
@@ -328,17 +344,34 @@ export default function DownloadCard({
                   Pilihan Lain / Mirror
                 </div>
                 <div className={`grid gap-1.5 ${mirrors.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
-                  {mirrors.map((m) => (
-                    <button
-                      key={m.label}
-                      type="button"
-                      onClick={() => triggerDownload(m)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
-                    >
-                      <span className="truncate">{m.label}</span>
-                      <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
-                    </button>
-                  ))}
+                  {mirrors.map((m) =>
+                    !isSample && m.url && m.url !== '#' && !m.url.includes('example') ? (
+                      <a
+                        key={m.label}
+                        href={m.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          setLiveDownloads((c) => c + 1);
+                          setDownloadModal({ label: m.label, isDemo: false });
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent"
+                      >
+                        <span className="truncate">{m.label}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+                      </a>
+                    ) : (
+                      <button
+                        key={m.label}
+                        type="button"
+                        onClick={() => triggerDownload(m)}
+                        className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-accent/35 bg-surface-elevated px-3 py-2 text-xs font-semibold text-ink transition hover:border-accent hover:text-accent cursor-pointer"
+                      >
+                        <span className="truncate">{m.label}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 opacity-75" />
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
             )}
