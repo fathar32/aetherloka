@@ -1,0 +1,476 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
+import BeforeAfterSlider from '@/components/interactive/BeforeAfterSlider';
+import {
+  SITE,
+  STATUS_META,
+  calculateOverallProgress,
+  formatNumberID,
+} from '@/data/site';
+
+const allProjects = await getCollection('projects');
+const sorted = [...allProjects].sort(
+  (a, b) => b.data.updatedDate.getTime() - a.data.updatedDate.getTime()
+);
+
+const featured = sorted.find((p) => p.data.featured) ?? sorted[0];
+const featuredOverall = featured ? calculateOverallProgress(featured.data.progress) : null;
+
+const totalDownloads = allProjects.reduce((sum, p) => sum + p.data.downloadCount, 0);
+const releasedCount = allProjects.filter((p) => p.data.status === 'released').length;
+const patchCount = allProjects.filter((p) => p.data.type === 'patch').length;
+const appCount = allProjects.filter((p) => p.data.type === 'app').length;
+
+const activeRadar = sorted.filter(
+  (p) =>
+    p.data.type === 'patch' &&
+    p.data.progress &&
+    ['beta', 'in-progress', 'planned'].includes(p.data.status)
+);
+
+const demoComparisonProject = sorted.find((p) => p.data.beforeAfter.length > 0);
+const latestGuides = (await getCollection('guides'))
+  .sort((a, b) => a.data.order - b.data.order)
+  .slice(0, 3);
+
+const hasSampleData = allProjects.some((p) => p.data.isSample);
+---
+
+<BaseLayout>
+  <!-- Subtle sample notice bar (hilang otomatis saat semua isSample diubah ke false) -->
+  {hasSampleData && (
+    <div class="border-b border-accent/20 bg-accent/8">
+      <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2 text-[11px] text-ink-muted sm:px-6">
+        <span class="inline-flex items-center gap-2">
+          <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+          <span>
+            <strong class="text-ink">Mode Template Awal:</strong> Karya di bawah adalah data contoh agar semua fitur langsung terlihat. Ganti dengan proyek aslimu di <code class="font-mono text-accent">src/content/projects/</code>.
+          </span>
+        </span>
+        <a href="/about#panduan-owner" class="font-mono text-[10px] font-semibold text-accent hover:underline">
+          Cara ganti →
+        </a>
+      </div>
+    </div>
+  )}
+
+  <!-- HERO SECTION -->
+  <section class="relative overflow-hidden pt-12 pb-16 sm:pt-16 sm:pb-20">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid grid-cols-1 items-center gap-10 lg:grid-cols-12 lg:gap-12">
+        <!-- Left Copy -->
+        <div class="lg:col-span-7 space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-accent/30 bg-accent/10 px-3.5 py-1.5 text-xs font-medium text-accent">
+            <span class="relative flex h-2 w-2">
+              <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-65"></span>
+              <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+            </span>
+            <span>Open Project · 100% Gratis &amp; Bebas Iklan</span>
+          </div>
+
+          <h1 class="font-display text-4xl font-bold leading-[1.08] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
+            Aplikasi Mandiri &amp;{' '}
+            <span class="text-gradient-cyan">Patch Terjemahan</span>{' '}
+            Game Indonesia.
+          </h1>
+
+          <p class="max-w-xl text-base leading-relaxed text-ink-muted sm:text-lg">
+            Rumah digital untuk seluruh karya lokalisasi game dan utilitas ringan lintas platform.
+            Unduh langsung tanpa safelink, lengkap dengan verifikasi{' '}
+            <code class="rounded border border-border-subtle bg-surface-elevated px-1.5 py-0.5 font-mono text-[0.85em] text-accent">
+              SHA-256
+            </code>{' '}
+            dan panduan pasang interaktif.
+          </p>
+
+          <div class="flex flex-wrap items-center gap-3 pt-1">
+            <a href="/projects" class="btn-primary">
+              <span>Jelajahi Katalog</span>
+              <span aria-hidden="true">→</span>
+            </a>
+            <a href="/radar" class="btn-ghost">
+              <span>Pantau Patch Radar</span>
+            </a>
+            <button
+              type="button"
+              data-open-search
+              class="hidden items-center gap-2 rounded-xl border border-border-subtle bg-transparent px-3 py-2.5 font-mono text-xs text-ink-faint transition hover:border-accent/40 hover:text-ink sm:inline-flex cursor-pointer"
+            >
+              <span>Tekan</span>
+              <kbd class="rounded border border-border-subtle bg-surface-elevated px-1.5 py-0.5 text-[10px] text-ink-muted">
+                Ctrl + K
+              </kbd>
+            </button>
+          </div>
+        </div>
+
+        <!-- Right Featured Spotlight Card -->
+        {featured && (
+          <div class="lg:col-span-5">
+            <div class="relative">
+              <!-- Ambient glow halo -->
+              <div
+                aria-hidden="true"
+                class="pointer-events-none absolute -inset-3 -z-10 rounded-3xl opacity-35 blur-2xl"
+                style={`background: radial-gradient(circle at 30% 25%, ${featured.data.accentColor}, #6366F1 70%, transparent 90%);`}
+              />
+              <a
+                href={`/projects/${featured.id}`}
+                class="spotlight-card group block overflow-hidden rounded-3xl"
+                style={`--card-accent: ${featured.data.accentColor};`}
+              >
+                <div class="flex items-center justify-between border-b border-border-subtle px-4 py-2.5 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
+                  <span class="inline-flex items-center gap-1.5 text-accent">
+                    <span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+                    Rilisan Unggulan
+                  </span>
+                  <span>v{featured.data.version}</span>
+                </div>
+
+                <div class="relative aspect-video overflow-hidden bg-bg">
+                  <img
+                    src={featured.data.cover}
+                    alt={featured.data.title}
+                    class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                  />
+                  <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/20 to-transparent" />
+                  <div class="absolute right-4 bottom-3 left-4 flex items-center justify-between gap-2">
+                    <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold backdrop-blur-md', STATUS_META[featured.data.status].badgeClass]}>
+                      <span class:list={['h-1.5 w-1.5 rounded-full', STATUS_META[featured.data.status].dotClass]} />
+                      {STATUS_META[featured.data.status].label}
+                    </span>
+                    {featured.data.languagePair && (
+                      <span class="rounded-full border border-white/15 bg-black/65 px-2.5 py-1 font-mono text-[10px] font-semibold text-white backdrop-blur-md">
+                        {featured.data.languagePair}
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div class="p-5">
+                  <h2 class="font-display text-lg font-bold text-ink transition group-hover:text-accent">
+                    {featured.data.title}
+                  </h2>
+                  <p class="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-muted">
+                    {featured.data.tagline}
+                  </p>
+
+                  {featuredOverall !== null && (
+                    <div class="mt-4 space-y-1.5">
+                      <div class="flex items-center justify-between font-mono text-[10px]">
+                        <span class="text-ink-faint">Kelengkapan Lokalisasi</span>
+                        <span class="font-semibold text-accent">{featuredOverall}%</span>
+                      </div>
+                      <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                        <div
+                          class="h-full rounded-full"
+                          style={`width: ${featuredOverall}%; background: linear-gradient(90deg, ${featured.data.accentColor}, #6366F1);`}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div class="mt-4 flex items-center justify-between border-t border-border-subtle pt-3.5 text-xs">
+                    <span class="font-mono text-[11px] text-ink-faint">
+                      {featured.data.platforms.slice(0, 2).join(' · ')}
+                    </span>
+                    <span class="font-semibold text-accent transition group-hover:translate-x-0.5">
+                      Lihat Detail →
+                    </span>
+                  </div>
+                </div>
+              </a>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <!-- KPI TELEMETRY BAR -->
+      <div class="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        {[
+          {
+            value: `${allProjects.length}`,
+            label: 'Total Karya',
+            sub: appCount > 0 ? `${patchCount} Patch · ${appCount} Aplikasi` : `${patchCount} Patch Game Indonesia`,
+          },
+          totalDownloads > 0
+            ? {
+                value: `${formatNumberID(totalDownloads)}+`,
+                label: 'Total Unduhan',
+                sub: 'Direct & Bebas Safelink',
+              }
+            : {
+                value: `${releasedCount}`,
+                label: 'Rilisan Siap Main',
+                sub: '100% Terverifikasi QA',
+              },
+          { value: `${SITE.platforms.length}`, label: 'Dukungan Platform', sub: 'PC, Mobile & Konsol' },
+          { value: '0', label: 'Iklan & Safelink', sub: '100% Bersih & Aman' },
+        ].map((stat) => (
+          <div class="glass-panel rounded-2xl px-4 py-4 sm:px-5">
+            <div class="font-mono text-2xl font-bold text-ink sm:text-3xl">{stat.value}</div>
+            <div class="mt-1 text-xs font-semibold text-ink-muted">{stat.label}</div>
+            <div class="mt-0.5 font-mono text-[10px] text-ink-faint">{stat.sub}</div>
+          </div>
+        ))}
+      </div>
+
+      <!-- QUICK PLATFORM FILTER STRIP -->
+      <div class="mt-6 flex flex-wrap items-center gap-1.5">
+        <span class="mr-1 font-mono text-[10px] uppercase tracking-widest text-ink-faint">
+          Platform:
+        </span>
+        {SITE.platforms.map((plat) => (
+          <a
+            href={`/projects?platform=${encodeURIComponent(plat)}`}
+            class="rounded-full border border-border-subtle bg-surface/80 px-2.5 py-0.5 font-mono text-[10.5px] text-ink-muted transition hover:border-accent/50 hover:bg-accent/10 hover:text-accent"
+          >
+            {plat}
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- LATEST RELEASES GRID -->
+  <section class="py-12">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+            Katalog Pilihan
+          </span>
+          <h2 class="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">
+            Rilisan &amp; Update Terbaru
+          </h2>
+        </div>
+        <a href="/projects" class="btn-ghost !py-2 !px-3.5 text-xs">
+          Lihat Semua ({allProjects.length}) →
+        </a>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {sorted.slice(0, 6).map((entry) => (
+          <ProjectCard entry={entry} />
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- INTERACTIVE BEFORE / AFTER SHOWCASE -->
+  {demoComparisonProject && (
+    <section class="py-12">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <div class="mb-7 flex flex-wrap items-end justify-between gap-4">
+          <div class="max-w-2xl">
+            <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+              Pratinjau Interaktif
+            </span>
+            <h2 class="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">
+              Bandingkan Kualitas Terjemahan Secara Langsung
+            </h2>
+            <p class="mt-2 text-sm text-ink-muted">
+              Geser garis tengah untuk melihat perbandingan teks asli dengan adaptasi Bahasa Indonesia yang rapi, alami, dan pas di kotak antarmuka game.
+            </p>
+          </div>
+          <a
+            href={`/projects/${demoComparisonProject.id}`}
+            class="btn-ghost !py-2 !px-3.5 text-xs"
+          >
+            Buka {demoComparisonProject.data.title} →
+          </a>
+        </div>
+
+        <BeforeAfterSlider
+          client:visible
+          items={demoComparisonProject.data.beforeAfter}
+          accentColor={demoComparisonProject.data.accentColor}
+        />
+      </div>
+    </section>
+  )}
+
+  <!-- PATCH RADAR MINI TELEMETRY -->
+  <section class="py-12">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="glass-panel overflow-hidden rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-border-subtle pb-5">
+          <div>
+            <span class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+              <span class="h-2 w-2 rounded-full bg-accent"></span>
+              Patch Radar · Live Telemetry
+            </span>
+            <h2 class="mt-1 font-display text-2xl font-bold text-ink">
+              {activeRadar.length > 0 ? 'Proyek yang Sedang Dikerjakan' : 'Proyek Berikutnya & Request Game'}
+            </h2>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <a href="/request" class="btn-primary !py-2 !px-3.5 text-xs">
+              + Request Game →
+            </a>
+            <a href="/radar" class="btn-ghost !py-2 !px-3.5 text-xs">
+              Buka Dasbor Radar →
+            </a>
+          </div>
+        </div>
+
+        {activeRadar.length > 0 ? (
+          <div class="mt-6 space-y-5">
+            {activeRadar.map((entry) => {
+              const p = entry.data;
+              const prog = p.progress!;
+              const overall = calculateOverallProgress(prog) ?? 0;
+              const st = STATUS_META[p.status];
+              return (
+                <a
+                  href={`/projects/${entry.id}`}
+                  class="group block rounded-2xl border border-border-subtle bg-bg/55 p-4 transition hover:border-accent/40 sm:p-5"
+                >
+                  <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2.5">
+                      <h3 class="font-display text-base font-bold text-ink transition group-hover:text-accent">
+                        {p.title}
+                      </h3>
+                      <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold', st.badgeClass]}>
+                        <span class:list={['h-1.5 w-1.5 rounded-full', st.dotClass]} />
+                        {st.label}
+                      </span>
+                      {p.languagePair && (
+                        <span class="rounded-md border border-border-subtle bg-surface-elevated px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                          {p.languagePair}
+                        </span>
+                      )}
+                    </div>
+                    <div class="flex items-center gap-3 font-mono text-xs">
+                      {p.estimatedRelease && (
+                        <span class="hidden text-[11px] text-ink-faint sm:inline">
+                          Target: {p.estimatedRelease}
+                        </span>
+                      )}
+                      <span class="rounded-lg bg-accent/15 px-2.5 py-1 font-bold text-accent">
+                        {overall}%
+                      </span>
+                    </div>
+                  </div>
+
+                  <div class="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+                    <div
+                      class="progress-sheen h-full rounded-full"
+                      style={`width: ${overall}%; background: linear-gradient(90deg, ${p.accentColor}, #6366F1);`}
+                    />
+                  </div>
+
+                  <div class="mt-3 grid grid-cols-2 gap-2 font-mono text-[11px] text-ink-muted sm:grid-cols-4">
+                    <span>Dialog: <strong class="text-ink">{prog.dialog}%</strong></span>
+                    <span>UI &amp; Menu: <strong class="text-ink">{prog.ui}%</strong></span>
+                    <span>Tekstur: <strong class="text-ink">{prog.textures}%</strong></span>
+                    <span>QA / Revisi: <strong class="text-ink">{prog.qa}%</strong></span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
+        ) : (
+          <div class="mt-6 flex flex-col gap-4 rounded-2xl border border-border-subtle bg-bg/55 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div class="space-y-1">
+              <p class="text-sm font-semibold text-ink">
+                Seluruh {releasedCount} proyek aktif saat ini sudah 100% rilis dan siap dimainkan!
+              </p>
+              <p class="text-xs leading-relaxed text-ink-muted">
+                Punya judul game klasik atau indie favorit yang ingin diterjemahkan berikutnya?
+                Kirim usulanmu lewat halaman <strong>Request Game</strong> atau dukung lewat Saweria.
+              </p>
+            </div>
+            <a
+              href={SITE.support.saweria}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-saweria inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-xl px-4 py-2.5 text-xs font-semibold transition sm:self-center"
+            >
+              <span>Dukung di Saweria</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- TRUST & FEATURE BENTO + GUIDES -->
+  <section class="py-12">
+    <div class="mx-auto max-w-6xl px-4 sm:px-6">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+        <div class="glass-panel rounded-2xl p-6">
+          <div class="font-mono text-xs font-semibold text-accent">01 // TRUST SHIELD</div>
+          <h3 class="mt-2 font-display text-lg font-bold text-ink">
+            Verifikasi SHA-256 di Browser
+          </h3>
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            Khawatir file hasil unduhan rusak atau tidak asli? Tarik file langsung ke alat verifikator lokal kami — nol byte diunggah ke server.
+          </p>
+          <a href="/tools/verify" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+            Buka Alat Cek File →
+          </a>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-6">
+          <div class="font-mono text-xs font-semibold text-accent">02 // ZERO FRICTION</div>
+          <h3 class="mt-2 font-display text-lg font-bold text-ink">
+            Unduh Langsung &amp; Multi-Mirror
+          </h3>
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            Semua file disimpan di GitHub Releases yang cepat dan bebas pop-up, lengkap dengan mirror cadangan serta laporan pindai VirusTotal.
+          </p>
+          <a href="/guides/kenapa-terdeteksi-antivirus" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+            Baca Standar Keamanan →
+          </a>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-6">
+          <div class="font-mono text-xs font-semibold text-accent">03 // KOMUNITAS</div>
+          <h3 class="mt-2 font-display text-lg font-bold text-ink">
+            Bantu Sempurnakan Terjemahan
+          </h3>
+          <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+            Menemukan salah ketik atau kalimat yang kurang pas di dalam game? Gunakan tombol <strong>Lapor Typo</strong> 1-klik di setiap halaman proyek.
+          </p>
+          <a href="/about" class="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-accent hover:underline">
+            Kenali AetherLoka →
+          </a>
+        </div>
+      </div>
+
+      {latestGuides.length > 0 && (
+        <div class="mt-10">
+          <div class="mb-4 flex items-center justify-between">
+            <h3 class="font-display text-lg font-bold text-ink">Panduan Cepat Pemula</h3>
+            <a href="/guides" class="font-mono text-xs text-accent hover:underline">
+              Semua panduan →
+            </a>
+          </div>
+          <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+            {latestGuides.map((g) => (
+              <a
+                href={`/guides/${g.id}`}
+                class="spotlight-card rounded-2xl p-5"
+              >
+                <div class="flex items-center justify-between font-mono text-[10px] text-ink-faint">
+                  <span class="text-accent">{g.data.category}</span>
+                  <span>{g.data.readTime}</span>
+                </div>
+                <h4 class="mt-2 font-display text-sm font-bold text-ink">
+                  {g.data.title}
+                </h4>
+                <p class="mt-1.5 line-clamp-2 text-xs text-ink-muted">
+                  {g.data.summary}
+                </p>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  </section>
+</BaseLayout>

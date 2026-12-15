@@ -1,0 +1,177 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import { getCollection } from 'astro:content';
+import Navbar from '@/components/layout/Navbar.astro';
+import Footer from '@/components/layout/Footer.astro';
+import CommandPalette from '@/components/interactive/CommandPalette';
+import { SITE, STATUS_META } from '@/data/site';
+import '@/styles/global.css';
+
+interface Props {
+  title?: string;
+  description?: string;
+  image?: string;
+  accentColor?: string;
+}
+
+const {
+  title,
+  description = SITE.description,
+  image = '/images/projects/dragon-quest-viii/cover.png',
+  accentColor,
+} = Astro.props;
+
+const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
+const canonicalUrl = new URL(Astro.url.pathname, SITE.url).toString();
+const ogImageUrl = new URL(image, SITE.url).toString();
+
+// Data global untuk Command Palette (Ctrl+K)
+const allProjects = await getCollection('projects');
+const allGuides = await getCollection('guides');
+
+const searchProjects = allProjects.map((entry) => ({
+  id: entry.id,
+  title: entry.data.title,
+  tagline: entry.data.tagline,
+  type: entry.data.type,
+  version: entry.data.version,
+  status: entry.data.status,
+  statusLabel: STATUS_META[entry.data.status].label,
+  languagePair: entry.data.languagePair,
+  platforms: entry.data.platforms,
+  tags: entry.data.tags,
+  href: `/projects/${entry.id}`,
+}));
+
+const searchGuides = allGuides.map((entry) => ({
+  id: entry.id,
+  title: entry.data.title,
+  summary: entry.data.summary,
+  category: entry.data.category,
+  href: `/guides/${entry.id}`,
+}));
+---
+
+<!doctype html>
+<html lang={SITE.lang} data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07090F" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} RSS Feed`} href="/rss.xml" />
+
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+
+    <!-- OpenGraph / WhatsApp / Discord Preview -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:locale" content={SITE.locale} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <!-- Typography (Space Grotesk, Plus Jakarta Sans, JetBrains Mono) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Zero-flash theme loader -->
+    <script is:inline>
+      (function () {
+        function applyTheme() {
+          try {
+            var stored = localStorage.getItem('aetherloka-theme');
+            var theme = stored === 'light' || stored === 'dark' ? stored : 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+          } catch (e) {
+            document.documentElement.setAttribute('data-theme', 'dark');
+          }
+        }
+        applyTheme();
+        document.addEventListener('astro:after-swap', applyTheme);
+      })();
+    </script>
+
+    <ClientRouter />
+  </head>
+  <body class="bg-aether-grid relative flex min-h-screen flex-col">
+    <!-- Adaptive Ambient Glow (khusus halaman yang punya accentColor unik) -->
+    {accentColor && (
+      <div
+        aria-hidden="true"
+        class="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[520px] opacity-25 blur-3xl transition-opacity duration-700"
+        style={`background: radial-gradient(ellipse 65% 55% at 50% -5%, ${accentColor}, transparent 70%);`}
+      />
+    )}
+
+    <Navbar currentPath={Astro.url.pathname} />
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <Footer />
+
+    <!-- Global Ctrl+K Command Palette -->
+    <CommandPalette client:load projects={searchProjects} guides={searchGuides} />
+
+    <!-- Lightweight interaction bindings (Theme toggle, Mobile nav, Search trigger, Spotlight cards) -->
+    <script is:inline>
+      (function () {
+        function bindGlobals() {
+          // Theme toggle
+          document.querySelectorAll('[data-theme-toggle]').forEach(function (btn) {
+            if (btn.dataset.bound) return;
+            btn.dataset.bound = '1';
+            btn.addEventListener('click', function () {
+              var current = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+              var next = current === 'dark' ? 'light' : 'dark';
+              document.documentElement.setAttribute('data-theme', next);
+              try { localStorage.setItem('aetherloka-theme', next); } catch (e) {}
+              window.dispatchEvent(new CustomEvent('aetherloka-theme-change', { detail: next }));
+            });
+          });
+
+          // Mobile menu
+          var menuBtn = document.querySelector('[data-mobile-menu-toggle]');
+          var menuPanel = document.querySelector('[data-mobile-menu]');
+          if (menuBtn && menuPanel && !menuBtn.dataset.bound) {
+            menuBtn.dataset.bound = '1';
+            menuBtn.addEventListener('click', function () {
+              var isHidden = menuPanel.classList.toggle('hidden');
+              menuBtn.setAttribute('aria-expanded', String(!isHidden));
+            });
+          }
+
+          // Spotlight pointer tracking on cards
+          document.querySelectorAll('.spotlight-card').forEach(function (card) {
+            if (card.dataset.spotBound) return;
+            card.dataset.spotBound = '1';
+            card.addEventListener('pointermove', function (e) {
+              var rect = card.getBoundingClientRect();
+              card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+              card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
+            });
+          });
+        }
+
+        bindGlobals();
+        document.addEventListener('astro:page-load', bindGlobals);
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,193 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  SITE,
+  STATUS_META,
+  calculateOverallProgress,
+  formatDateID,
+} from '@/data/site';
+
+const projects = await getCollection('projects');
+const patches = projects
+  .filter((p) => p.data.type === 'patch')
+  .sort((a, b) => {
+    const pa = calculateOverallProgress(a.data.progress) ?? 0;
+    const pb = calculateOverallProgress(b.data.progress) ?? 0;
+    return pb - pa;
+  });
+
+const inProgress = patches.filter((p) => ['in-progress', 'beta'].includes(p.data.status));
+const planned = patches.filter((p) => p.data.status === 'planned');
+const completed = patches.filter((p) => p.data.status === 'released');
+const hiatus = patches.filter((p) => p.data.status === 'hiatus');
+---
+
+<BaseLayout
+  title="Patch Radar & Roadmap"
+  description="Pantau telemetri progres terjemahan game Bahasa Indonesia secara transparan per lapisan: Dialog, UI/Menu, Tekstur, dan QA."
+>
+  <section class="mx-auto max-w-6xl px-4 pt-12 pb-16 sm:px-6">
+    <!-- Header -->
+    <div class="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+      <div class="max-w-2xl">
+        <span class="inline-flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-65"></span>
+            <span class="relative inline-flex h-2 w-2 rounded-full bg-accent"></span>
+          </span>
+          Live Telemetry Dashboard
+        </span>
+        <h1 class="mt-1.5 font-display text-3xl font-bold text-ink sm:text-4xl">
+          Patch Radar &amp; Roadmap
+        </h1>
+        <p class="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+          Pantau perkembangan setiap proyek lokalisasi game secara transparan — dipecah menjadi
+          4 lapis pengerjaan: <strong>Dialog (45%)</strong>, <strong>UI/Menu (20%)</strong>,{' '}
+          <strong>Tekstur (15%)</strong>, dan <strong>QA/Proofreading (20%)</strong>.
+        </p>
+      </div>
+
+      <a
+        href="/request"
+        class="btn-primary shrink-0 self-start text-xs md:self-auto"
+      >
+        + Request Game / Aplikasi →
+      </a>
+    </div>
+
+    <!-- Summary Counters -->
+    <div class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="font-mono text-2xl font-bold text-cyan-400">{inProgress.length}</div>
+        <div class="mt-1 text-xs font-medium text-ink-muted">Aktif / Beta</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="font-mono text-2xl font-bold text-indigo-400">{planned.length}</div>
+        <div class="mt-1 text-xs font-medium text-ink-muted">Direncanakan</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="font-mono text-2xl font-bold text-emerald-400">{completed.length}</div>
+        <div class="mt-1 text-xs font-medium text-ink-muted">Rilis Selesai</div>
+      </div>
+      <div class="glass-panel rounded-2xl p-4">
+        <div class="font-mono text-2xl font-bold text-rose-400">{hiatus.length}</div>
+        <div class="mt-1 text-xs font-medium text-ink-muted">Hiatus</div>
+      </div>
+    </div>
+
+    <!-- Groups -->
+    <div class="mt-12 space-y-12">
+      {[
+        { title: 'Sedang Dikerjakan & Beta', subtitle: 'Proyek aktif yang terus menerima pembaruan berkala.', list: inProgress },
+        { title: 'Direncanakan (Riset Awal)', subtitle: 'Tahap ekstraksi teks, uji font Bahasa Indonesia, & perencanaan glosarium.', list: planned },
+        { title: 'Rilis Penuh (Tersedia)', subtitle: 'Sudah dapat diunduh dan dimainkan secara penuh.', list: completed },
+        { title: 'Hiatus / Ditunda', subtitle: 'Dijeda sementara karena prioritas atau kendala teknis.', list: hiatus },
+      ].map(
+        (group) =>
+          group.list.length > 0 && (
+            <div>
+              <div class="mb-4">
+                <h2 class="font-display text-xl font-bold text-ink">{group.title}</h2>
+                <p class="text-xs text-ink-muted">{group.subtitle}</p>
+              </div>
+
+              <div class="space-y-4">
+                {group.list.map((entry) => {
+                  const p = entry.data;
+                  const st = STATUS_META[p.status];
+                  const prog = p.progress ?? { dialog: 0, ui: 0, textures: 0, qa: 0 };
+                  const overall = calculateOverallProgress(prog) ?? 0;
+
+                  return (
+                    <a
+                      href={`/projects/${entry.id}`}
+                      class="spotlight-card group block overflow-hidden rounded-2xl p-5 sm:p-6"
+                      style={`--card-accent: ${p.accentColor};`}
+                    >
+                      <div class="grid grid-cols-1 items-center gap-5 lg:grid-cols-12">
+                        <!-- Thumbnail -->
+                        <div class="overflow-hidden rounded-xl border border-border-subtle bg-bg lg:col-span-3">
+                          <img
+                            src={p.cover}
+                            alt={p.title}
+                            loading="lazy"
+                            class="aspect-video w-full object-cover transition duration-500 group-hover:scale-105"
+                          />
+                        </div>
+
+                        <!-- Telemetry Details -->
+                        <div class="lg:col-span-9 space-y-4">
+                          <div class="flex flex-wrap items-start justify-between gap-3">
+                            <div>
+                              <div class="flex flex-wrap items-center gap-2">
+                                <span class:list={['inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold', st.badgeClass]}>
+                                  <span class:list={['h-1.5 w-1.5 rounded-full', st.dotClass]} />
+                                  {st.label}
+                                </span>
+                                {p.languagePair && (
+                                  <span class="rounded-md border border-border-subtle bg-surface-elevated px-2 py-0.5 font-mono text-[10px] text-ink-muted">
+                                    {p.languagePair}
+                                  </span>
+                                )}
+                                <span class="font-mono text-[11px] text-ink-faint">v{p.version}</span>
+                                <span class="font-mono text-[11px] text-ink-faint">
+                                  · Update {formatDateID(p.updatedDate)}
+                                </span>
+                              </div>
+                              <h3 class="mt-2 font-display text-lg font-bold text-ink transition group-hover:text-accent">
+                                {p.title}
+                              </h3>
+                              <p class="mt-0.5 text-xs text-ink-muted">
+                                {p.platforms.join(' · ')}
+                                {p.estimatedRelease ? `  —  Target: ${p.estimatedRelease}` : ''}
+                              </p>
+                            </div>
+
+                            <div class="text-right">
+                              <div
+                                class="font-mono text-2xl font-bold"
+                                style={`color: ${p.accentColor};`}
+                              >
+                                {overall}%
+                              </div>
+                              <div class="font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                                Total Bobot
+                              </div>
+                            </div>
+                          </div>
+
+                          <!-- 4-Layer Breakdown Bars -->
+                          <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            {[
+                              { name: 'Dialog', val: prog.dialog },
+                              { name: 'UI & Menu', val: prog.ui },
+                              { name: 'Tekstur', val: prog.textures },
+                              { name: 'QA / Revisi', val: prog.qa },
+                            ].map((bar) => (
+                              <div class="space-y-1.5 rounded-xl border border-border-subtle bg-bg/60 p-2.5">
+                                <div class="flex items-center justify-between font-mono text-[10px]">
+                                  <span class="text-ink-faint">{bar.name}</span>
+                                  <span class="font-semibold text-ink">{bar.val}%</span>
+                                </div>
+                                <div class="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                                  <div
+                                    class:list={['h-full rounded-full', bar.val > 0 && bar.val < 100 && 'progress-sheen']}
+                                    style={`width: ${bar.val}%; background: linear-gradient(90deg, ${p.accentColor}, #6366F1);`}
+                                  />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )
+      )}
+    </div>
+  </section>
+</BaseLayout>

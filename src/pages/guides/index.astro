@@ -1,0 +1,94 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { formatDateID } from '@/data/site';
+
+const guides = (await getCollection('guides')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title="Pusat Panduan & FAQ"
+  description="Panduan praktis memasang patch terjemahan game, backup save data, dan penjelasan keamanan aplikasi mandiri."
+>
+  <section class="mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6">
+    <div class="max-w-2xl">
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Dokumentasi &amp; Bantuan
+      </span>
+      <h1 class="mt-1.5 font-display text-3xl font-bold text-ink sm:text-4xl">
+        Pusat Panduan &amp; FAQ
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+        Baru pertama kali memasang patch terjemahan game? Mulai dari panduan singkat di bawah ini
+        agar proses pemasangan berjalan aman tanpa kendala.
+      </p>
+    </div>
+
+    <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      {guides.map((entry) => (
+        <a
+          href={`/guides/${entry.id}`}
+          class="spotlight-card group flex flex-col rounded-2xl p-6"
+        >
+          <div class="flex items-center justify-between gap-2 font-mono text-[10px]">
+            <span class="rounded-full border border-accent/30 bg-accent/10 px-2.5 py-0.5 font-semibold text-accent">
+              {entry.data.category}
+            </span>
+            <span class="text-ink-faint">{entry.data.readTime}</span>
+          </div>
+
+          <h2 class="mt-4 font-display text-lg font-bold leading-snug text-ink transition group-hover:text-accent">
+            {entry.data.title}
+          </h2>
+          <p class="mt-2 flex-1 text-xs leading-relaxed text-ink-muted">
+            {entry.data.summary}
+          </p>
+
+          <div class="mt-5 flex items-center justify-between border-t border-border-subtle pt-3.5 text-xs">
+            <span class="font-mono text-[10px] text-ink-faint">
+              Update {formatDateID(entry.data.updatedDate)}
+            </span>
+            <span class="font-semibold text-accent transition group-hover:translate-x-0.5">
+              Baca →
+            </span>
+          </div>
+        </a>
+      ))}
+    </div>
+
+    <!-- Quick FAQ Accordion (native HTML details — zero JS!) -->
+    <div class="mt-14 space-y-4">
+      <h2 class="font-display text-2xl font-bold text-ink">Pertanyaan yang Sering Diajukan</h2>
+      <div class="space-y-2.5">
+        {[
+          {
+            q: 'Apakah website ini menyediakan link download game penuh (ISO/ROM/Crack)?',
+            a: 'Tidak. Untuk menghormati developer game dan menjaga situs tetap aman serta legal, kami hanya membagikan file patch terjemahan (selisih data/teks/font) serta aplikasi buatan sendiri. Pengguna wajib memiliki salinan game asli.',
+          },
+          {
+            q: 'Apakah semua patch dan aplikasi di sini benar-benar gratis?',
+            a: 'Ya, 100% gratis dan bebas iklan pop-up maupun safelink. Jika kamu ingin mengapresiasi kerja keras penerjemah, tersedia dukungan sukarela melalui Saweria, Trakteer, atau Ko-fi tanpa memengaruhi akses unduhan.',
+          },
+          {
+            q: 'Kenapa patch gagal dipasang atau muncul pesan "checksum mismatch"?',
+            a: 'Biasanya karena versi game yang kamu miliki berbeda dari "Target Game" yang tertera pada Smart Download Card, atau file unduhan terputus/corrupt. Cek file patch terlebih dahulu di menu Cek File (SHA-256).',
+          },
+          {
+            q: 'Saya menemukan typo atau kalimat aneh di dalam game, lapor ke mana?',
+            a: 'Buka halaman detail patch game tersebut lalu klik tombol "Lapor Typo / Bug Terjemahan" di bawah kartu download. Kamu bisa mengisi bab/lokasi, teks yang salah, dan saran perbaikannya dalam hitungan detik.',
+          },
+        ].map((faq) => (
+          <details class="glass-panel group rounded-2xl px-5 py-4">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-ink">
+              <span>{faq.q}</span>
+              <span class="font-mono text-accent transition group-open:rotate-45">+</span>
+            </summary>
+            <p class="mt-3 border-t border-border-subtle pt-3 text-xs leading-relaxed text-ink-muted">
+              {faq.a}
+            </p>
+          </details>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

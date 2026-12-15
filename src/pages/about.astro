@@ -1,0 +1,131 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { SITE } from '@/data/site';
+---
+
+<BaseLayout
+  title="Tentang & Dukungan"
+  description={`Mengenal ${SITE.name}, prinsip distribusi bebas iklan, cara berkontribusi, dan dukungan sukarela untuk kreator.`}
+>
+  <section class="mx-auto max-w-4xl px-4 pt-12 pb-16 sm:px-6 space-y-10">
+    <!-- Hero About -->
+    <div class="space-y-4">
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Tentang Proyek
+      </span>
+      <h1 class="font-display text-3xl font-bold text-ink sm:text-4xl">
+        Selamat datang di <span class="text-gradient-cyan">{SITE.name}</span>
+      </h1>
+      <p class="max-w-2xl text-base leading-relaxed text-ink-muted">
+        {SITE.author.bio}
+      </p>
+    </div>
+
+    <!-- Principles -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {[
+        {
+          code: '01',
+          title: 'Alami & Teliti',
+          desc: 'Terjemahan game diadaptasi agar enak dibaca dalam Bahasa Indonesia — bukan sekadar salin-tempel mesin kaku.',
+        },
+        {
+          code: '02',
+          title: 'Bersih & Aman',
+          desc: 'Tanpa safelink berlapis, tanpa pop-up jebakan. Setiap rilis disertai kode SHA-256 dan tautan scan VirusTotal.',
+        },
+        {
+          code: '03',
+          title: 'Legal & Berkelanjutan',
+          desc: 'Hanya membagikan file patch selisih dan aplikasi orisinal. Pengunjung tetap wajib memiliki game resmi.',
+        },
+      ].map((item) => (
+        <div class="glass-panel rounded-2xl p-5">
+          <span class="font-mono text-xs font-bold text-accent">{item.code}</span>
+          <h2 class="mt-2 font-display text-base font-bold text-ink">{item.title}</h2>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">{item.desc}</p>
+        </div>
+      ))}
+    </div>
+
+    <!-- Support Section -->
+    <div id="dukung" class="glass-panel scroll-mt-24 relative overflow-hidden rounded-3xl p-6 sm:p-8">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -top-20 -right-20 h-56 w-56 rounded-full bg-accent/20 blur-3xl"
+      />
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Dukungan Sukarela
+      </span>
+      <h2 class="mt-1.5 font-display text-2xl font-bold text-ink">
+        Dukung Pengembangan Proyek Berikutnya
+      </h2>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-ink-muted">
+        Semua aplikasi dan patch di {SITE.name} selalu bisa diunduh secara <strong>gratis</strong>.
+        Jika karyaku bermanfaat dan kamu ingin mentraktir kopi untuk membantu biaya riset &amp;
+        waktu pengerjaan, dukunganmu sangat berarti!
+      </p>
+
+      <div class="mt-6 flex flex-wrap gap-3">
+        <a
+          href={SITE.support.saweria}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pill-saweria inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition"
+        >
+          <span>Saweria (ID)</span>
+          <span>↗</span>
+        </a>
+        <a
+          href={SITE.support.trakteer}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pill-trakteer inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition"
+        >
+          <span>Trakteer (ID)</span>
+          <span>↗</span>
+        </a>
+        <a
+          href={SITE.support.kofi}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/14 px-5 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent/22"
+        >
+          <span>Ko-fi (Global)</span>
+          <span>↗</span>
+        </a>
+      </div>
+
+      <p class="mt-4 text-xs text-ink-faint">
+        Bentuk dukungan gratis yang tak kalah berharga: bantu laporkan typo/bug di game, bagikan
+        tautan resmi ini ke teman, atau beri bintang di repositori GitHub kami.
+      </p>
+    </div>
+
+    <!-- Social & Contact -->
+    <div class="glass-panel rounded-2xl p-6">
+      <h2 class="font-display text-lg font-bold text-ink">Kontak &amp; Komunitas</h2>
+      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {[
+          { label: 'GitHub', value: SITE.socials.github, href: SITE.socials.github },
+          { label: 'Discord', value: 'Server Komunitas', href: SITE.socials.discord },
+          { label: 'Telegram', value: 'Channel Update Rilis', href: SITE.socials.telegram },
+          { label: 'Email', value: SITE.author.email, href: `mailto:${SITE.author.email}` },
+        ].map((c) => (
+          <a
+            href={c.href}
+            target={c.href.startsWith('http') ? '_blank' : undefined}
+            rel={c.href.startsWith('http') ? 'noopener noreferrer' : undefined}
+            class="flex items-center justify-between rounded-xl border border-border-subtle bg-bg/60 px-4 py-3 text-xs transition hover:border-accent/45"
+          >
+            <div>
+              <div class="font-semibold text-ink">{c.label}</div>
+              <div class="mt-0.5 truncate font-mono text-[11px] text-ink-faint">{c.value}</div>
+            </div>
+            <span class="text-accent">↗</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

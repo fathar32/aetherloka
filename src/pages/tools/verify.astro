@@ -1,0 +1,59 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import Sha256Verifier from '@/components/interactive/Sha256Verifier';
+
+const projects = await getCollection('projects');
+const knownHashes = projects
+  .filter((p) => Boolean(p.data.sha256))
+  .map((p) => ({
+    id: p.id,
+    title: p.data.title,
+    version: p.data.version,
+    sha256: p.data.sha256!,
+    fileSize: p.data.fileSize,
+  }));
+---
+
+<BaseLayout
+  title="Cek Keaslian File (SHA-256)"
+  description="Verifikasi integritas dan keaslian file patch atau aplikasi langsung di browser tanpa upload menggunakan Web Crypto API."
+>
+  <section class="mx-auto max-w-4xl px-4 pt-12 pb-16 sm:px-6">
+    <div class="max-w-2xl">
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Utilitas Keamanan Lokal
+      </span>
+      <h1 class="mt-1.5 font-display text-3xl font-bold text-ink sm:text-4xl">
+        Verifikator SHA-256 File
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+        Pastikan file patch atau aplikasi yang baru kamu unduh <strong>asli, utuh, dan tidak corrupt</strong>{' '}
+        sebelum dipasang. Kamu juga bisa memakainya untuk menghasilkan kode SHA-256 saat merilis file baru.
+      </p>
+    </div>
+
+    <div class="mt-8">
+      <Sha256Verifier client:load knownHashes={knownHashes} />
+    </div>
+
+    <!-- Helpful beginner info -->
+    <div class="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div class="glass-panel rounded-2xl p-5">
+        <h2 class="font-display text-sm font-bold text-ink">Apa itu SHA-256 Checksum?</h2>
+        <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+          Bayangkan seperti <strong>sidik jari digital</strong> 64 karakter. Jika 1 byte saja pada
+          file rusak saat download terputus atau diubah pihak lain, seluruh kode SHA-256 akan
+          berubah total.
+        </p>
+      </div>
+      <div class="glass-panel rounded-2xl p-5">
+        <h2 class="font-display text-sm font-bold text-ink">Untuk File Sangat Besar (&gt;1,5 GB)</h2>
+        <p class="mt-2 text-xs leading-relaxed text-ink-muted">
+          Jalankan perintah bawaan Windows PowerShell berikut (tanpa install aplikasi apa pun):
+        </p>
+        <pre class="mt-2 overflow-x-auto rounded-lg border border-border-subtle bg-bg/80 px-3 py-2 font-mono text-[11px] text-accent">Get-FileHash "patch.zip" -Algorithm SHA256</pre>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

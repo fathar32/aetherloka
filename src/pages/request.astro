@@ -1,0 +1,151 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import RequestGameForm from '@/components/interactive/RequestGameForm';
+import { SITE } from '@/data/site';
+---
+
+<BaseLayout
+  title="Request Game & Cara Request"
+  description={`Panduan cara request patch terjemahan game Bahasa Indonesia atau ide aplikasi baru di ${SITE.name}, beserta formulir pengajuan dan dukungan Saweria.`}
+>
+  <section class="mx-auto max-w-5xl px-4 pt-12 pb-16 sm:px-6 space-y-12">
+    <!-- Hero Header -->
+    <div class="max-w-3xl space-y-3">
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Usulan Komunitas
+      </span>
+      <h1 class="font-display text-3xl font-bold text-ink sm:text-4xl">
+        Request Game &amp; Panduan <span class="text-gradient-cyan">Cara Request</span>
+      </h1>
+      <p class="text-sm leading-relaxed text-ink-muted sm:text-base">
+        Punya game klasik atau indie favorit yang ingin diterjemahkan ke Bahasa Indonesia, atau ide
+        aplikasi ringan yang bermanfaat? Ikuti panduan singkat di bawah ini agar usulanmu mudah
+        kami tinjau dan eksekusi!
+      </p>
+    </div>
+
+    <!-- 4-Step Guide: Cara Request Game -->
+    <div class="space-y-4">
+      <div>
+        <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+          Panduan 4 Langkah
+        </span>
+        <h2 class="font-display text-2xl font-bold text-ink">
+          Cara Request Game di {SITE.name}
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="font-mono text-xs font-bold text-accent">LANGKAH 01</div>
+          <h3 class="mt-2 font-display text-base font-bold text-ink">
+            Cek Katalog &amp; Radar
+          </h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            Pastikan game yang kamu inginkan belum dirilis di{' '}
+            <a href="/projects" class="text-accent underline">Katalog</a> atau belum masuk daftar
+            antrean di <a href="/radar" class="text-accent underline">Patch Radar</a>.
+          </p>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="font-mono text-xs font-bold text-accent">LANGKAH 02</div>
+          <h3 class="mt-2 font-display text-base font-bold text-ink">
+            Isi Formulir Detail
+          </h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            Tulis <strong>judul game</strong>, <strong>platform</strong> (mis. PS1, PS2, Switch, PC),{' '}
+            <strong>bahasa asli</strong>, serta alasan singkat kenapa game tersebut menarik digarap.
+          </p>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="font-mono text-xs font-bold text-accent">LANGKAH 03</div>
+          <h3 class="mt-2 font-display text-base font-bold text-ink">
+            Kirim Gratis atau Saweria
+          </h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            Klik <strong>Kirim via GitHub Issue</strong> (gratis), atau salin format request-nya
+            lalu tempel di komunitas maupun kolom pesan <strong>Saweria</strong>.
+          </p>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-5">
+          <div class="font-mono text-xs font-bold text-accent">LANGKAH 04</div>
+          <h3 class="mt-2 font-display text-base font-bold text-ink">
+            Pantau di Patch Radar
+          </h3>
+          <p class="mt-1.5 text-xs leading-relaxed text-ink-muted">
+            Game yang lolos riset format &amp; teks akan masuk ke halaman{' '}
+            <a href="/radar" class="text-accent underline">Patch Radar</a> agar progresnya bisa
+            dipantau bersama.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Request Form -->
+    <RequestGameForm
+      client:load
+      platforms={[...SITE.platforms]}
+      repoUrl={SITE.github.repoUrl}
+      saweriaUrl={SITE.support.saweria}
+    />
+
+    <!-- Saweria Support + Request Tip Card -->
+    <div class="glass-panel relative overflow-hidden rounded-3xl p-6 sm:p-8">
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute -top-16 -right-16 h-52 w-52 rounded-full bg-amber-400/15 blur-3xl"
+      />
+      <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+        <div class="max-w-2xl space-y-2">
+          <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-amber-400">
+            Dukungan Sukarela
+          </span>
+          <h2 class="font-display text-2xl font-bold text-ink">
+            Dukung Kreator via Saweria
+          </h2>
+          <p class="text-xs leading-relaxed text-ink-muted sm:text-sm">
+            Semua request di {SITE.name} <strong>gratis</strong>. Namun jika kamu ingin membantu
+            biaya riset, server, dan kopi lembur saat membongkar skrip game, dukunganmu lewat
+            Saweria sangat berarti.
+          </p>
+          <p class="rounded-xl border border-amber-400/25 bg-amber-500/8 px-3.5 py-2 text-xs text-ink-muted">
+            <strong class="text-ink">Tips:</strong> Tulis <em>judul game + platform</em> di kolom
+            pesan Saweria jika kamu ingin sekalian menitip request!
+          </p>
+        </div>
+
+        <a
+          href={SITE.support.saweria}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pill-saweria inline-flex shrink-0 items-center justify-center gap-2 self-start rounded-xl px-6 py-3 text-sm font-semibold transition md:self-center"
+        >
+          <span>Buka Saweria</span>
+          <span>↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Ketentuan Singkat Request -->
+    <div class="glass-panel rounded-2xl p-6 space-y-3">
+      <h2 class="font-display text-lg font-bold text-ink">Ketentuan Singkat Request</h2>
+      <ul class="space-y-2 text-xs leading-relaxed text-ink-muted list-disc pl-5">
+        <li>
+          Setiap proyek yang disetujui hanya merilis <strong>file patch terjemahan / aplikasi mandiri</strong>{' '}
+          (tidak menerima permintaan unggah ROM, ISO, atau game bajakan penuh).
+        </li>
+        <li>
+          Prioritas pengerjaan bergantung pada keterbacaan format file teks/font game, jumlah
+          permintaan komunitas, dan antrean proyek aktif di Patch Radar.
+        </li>
+        <li>
+          Request aplikasi diutamakan untuk utilitas modding, terjemahan, atau alat bantu ringan
+          yang bermanfaat bagi banyak pengguna.
+        </li>
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

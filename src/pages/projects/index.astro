@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import ProjectFilter from '@/components/interactive/ProjectFilter';
+import {
+  SITE,
+  STATUS_META,
+  calculateOverallProgress,
+  formatDateID,
+} from '@/data/site';
+
+const entries = await getCollection('projects');
+
+const catalogItems = entries.map((entry) => {
+  const p = entry.data;
+  const st = STATUS_META[p.status];
+  return {
+    id: entry.id,
+    title: p.title,
+    tagline: p.tagline,
+    type: p.type,
+    status: p.status,
+    statusLabel: st.label,
+    statusBadgeClass: st.badgeClass,
+    statusDotClass: st.dotClass,
+    version: p.version,
+    updatedTimestamp: p.updatedDate.getTime(),
+    updatedLabel: formatDateID(p.updatedDate),
+    accentColor: p.accentColor,
+    cover: p.cover,
+    platforms: p.platforms,
+    languagePair: p.languagePair,
+    fileSize: p.fileSize,
+    downloadCount: p.downloadCount,
+    overallProgress: calculateOverallProgress(p.progress),
+    tags: p.tags,
+    isSample: p.isSample,
+    href: `/projects/${entry.id}`,
+  };
+});
+
+// Gabungkan daftar platform standar + platform tambahan dari file konten
+const platformSet = new Set<string>(SITE.platforms);
+entries.forEach((e) => e.data.platforms.forEach((pl) => platformSet.add(pl)));
+const allPlatforms = Array.from(platformSet);
+---
+
+<BaseLayout
+  title="Katalog Aplikasi & Patch"
+  description="Telusuri dan filter seluruh aplikasi mandiri serta patch terjemahan game Bahasa Indonesia di AetherLoka."
+>
+  <section class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6">
+    <div class="max-w-2xl">
+      <span class="font-mono text-[11px] font-semibold uppercase tracking-widest text-accent">
+        Eksplorasi Karya
+      </span>
+      <h1 class="mt-1.5 font-display text-3xl font-bold text-ink sm:text-4xl">
+        Katalog Aplikasi &amp; Patch Game
+      </h1>
+      <p class="mt-2.5 text-sm leading-relaxed text-ink-muted sm:text-base">
+        Temukan seluruh rilis gratis lintas platform. Filter cepat berdasarkan tipe, platform,
+        status pengerjaan, atau pasangan bahasa terjemahan.
+      </p>
+    </div>
+
+    <div class="mt-8">
+      <ProjectFilter
+        client:load
+        projects={catalogItems}
+        allPlatforms={allPlatforms}
+      />
+    </div>
+  </section>
+</BaseLayout>

@@ -1,0 +1,527 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import BeforeAfterSlider from '@/components/interactive/BeforeAfterSlider';
+import DownloadCard from '@/components/interactive/DownloadCard';
+import InstallWizard from '@/components/interactive/InstallWizard';
+import GiscusComments from '@/components/interactive/GiscusComments';
+import ProjectCard from '@/components/ui/ProjectCard.astro';
+import {
+  SITE,
+  STATUS_META,
+  calculateOverallProgress,
+  formatDateID,
+} from '@/data/site';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+const { entry } = Astro.props;
+const p = entry.data;
+const { Content } = await render(entry);
+const status = STATUS_META[p.status];
+const overall = calculateOverallProgress(p.progress);
+
+// Karya terkait
+const allProjects = await getCollection('projects');
+const related = allProjects
+  .filter((other) => other.id !== entry.id)
+  .sort((a, b) => {
+    const aSame = a.data.type === p.type ? 1 : 0;
+    const bSame = b.data.type === p.type ? 1 : 0;
+    if (aSame !== bSame) return bSame - aSame;
+    return b.data.updatedDate.getTime() - a.data.updatedDate.getTime();
+  })
+  .slice(0, 3);
+
+const sectionLinks = [
+  p.beforeAfter.length > 0 && { href: '#komparasi', label: 'Before / After' },
+  p.screenshots.length > 0 && { href: '#galeri', label: 'Screenshot' },
+  { href: '#ringkasan', label: 'Ringkasan' },
+  p.installSteps.length > 0 && { href: '#cara-pasang', label: 'Cara Pasang' },
+  p.changelog.length > 0 && { href: '#changelog', label: 'Changelog' },
+  p.glossary.length > 0 && { href: '#glosarium', label: 'Catatan Penerjemah' },
+  { href: '#diskusi', label: 'Diskusi' },
+].filter(Boolean) as Array<{ href: string; label: string }>;
+---
+
+<BaseLayout
+  title={p.title}
+  description={p.tagline}
+  image={p.cover}
+  accentColor={p.accentColor}
+>
+  <article class="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6">
+    <!-- Breadcrumb -->
+    <nav aria-label="Breadcrumb" class="mb-6 flex flex-wrap items-center gap-2 text-xs text-ink-faint">
+      <a href="/projects" class="inline-flex items-center gap-1 text-ink-muted transition hover:text-accent">
+        ← Katalog
+      </a>
+      <span>/</span>
+      <a
+        href={`/projects?type=${p.type}`}
+        class="transition hover:text-accent"
+      >
+        {p.type === 'patch' ? 'Patch Game' : 'Aplikasi'}
+      </a>
+      <span>/</span>
+      <span class="truncate text-ink">{p.title}</span>
+    </nav>
+
+    <!-- Hero Cover Header with Adaptive Ambient Glow -->
+    <header class="glass-panel relative overflow-hidden rounded-3xl">
+      <div class="relative aspect-[21/9] min-h-[220px] w-full overflow-hidden bg-bg">
+        <img
+          src={p.cover}
+          alt={p.title}
+          class="h-full w-full object-cover"
+        />
+        <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#07090F] via-[#07090F]/55 to-[#07090F]/20" />
+        <div
+          aria-hidden="true"
+          class="pointer-events-none absolute inset-0 opacity-30"
+          style={`background: radial-gradient(circle at 18% 85%, ${p.accentColor}, transparent 55%);`}
+        />
+
+        <div class="absolute inset-x-0 bottom-0 p-5 sm:p-8">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-white backdrop-blur-md">
+              {p.type === 'patch' ? 'Patch Terjemahan' : 'Aplikasi Mandiri'}
+            </span>
+            <span class:list={['inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[10px] font-semibold backdrop-blur-md', status.badgeClass]}>
+              <span class:list={['h-1.5 w-1.5 rounded-full', status.dotClass]} />
+              {status.label}
+            </span>
+            {p.languagePair && (
+              <span class="rounded-full border border-white/15 bg-black/65 px-3 py-1 font-mono text-[10px] font-semibold text-cyan-200 backdrop-blur-md">
+                {p.languagePair}
+              </span>
+            )}
+            {p.isSample && (
+              <span class="rounded-full border border-amber-400/35 bg-amber-500/15 px-2.5 py-1 font-mono text-[10px] font-medium text-amber-200 backdrop-blur-md">
+                Data Contoh (Template)
+              </span>
+            )}
+          </div>
+
+          <h1 class="mt-3 font-display text-2xl font-bold leading-tight text-white sm:text-4xl">
+            {p.title}
+          </h1>
+          <p class="mt-2 max-w-3xl text-sm text-slate-200/90 sm:text-base">
+            {p.tagline}
+          </p>
+
+          <div class="mt-4 flex flex-wrap items-center gap-1.5">
+            {p.platforms.map((plat) => (
+              <a
+                href={`/projects?platform=${encodeURIComponent(plat)}`}
+                class="rounded-md border border-white/15 bg-black/55 px-2.5 py-1 font-mono text-[10px] text-slate-200 backdrop-blur-sm transition hover:border-cyan-300/60 hover:text-cyan-200"
+              >
+                {plat}
+              </a>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick jump bar -->
+      <div class="flex items-center gap-1 overflow-x-auto border-t border-border-subtle bg-surface/85 px-4 py-2.5 sm:px-6">
+        {sectionLinks.map((sec) => (
+          <a
+            href={sec.href}
+            class="shrink-0 rounded-lg px-3 py-1.5 text-xs font-medium text-ink-muted transition hover:bg-surface-elevated hover:text-accent"
+          >
+            {sec.label}
+          </a>
+        ))}
+      </div>
+    </header>
+
+    <!-- 2-Column Main Layout -->
+    <div class="mt-8 grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+      <!-- LEFT CONTENT (8 cols) -->
+      <div class="space-y-10 lg:col-span-8">
+        <!-- 4-Layer Progress Telemetry (khusus Patch Game) -->
+        {p.progress && overall !== null && (
+          <section class="glass-panel rounded-2xl p-5 sm:p-6">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-display text-base font-bold text-ink">
+                  Telemetri Progres Terjemahan
+                </h2>
+                <p class="text-xs text-ink-muted">
+                  Diperbarui {formatDateID(p.updatedDate)}
+                  {p.estimatedRelease ? ` · Estimasi rilis penuh: ${p.estimatedRelease}` : ''}
+                </p>
+              </div>
+              <span
+                class="rounded-xl border px-3 py-1 font-mono text-lg font-bold"
+                style={`border-color: ${p.accentColor}48; background: ${p.accentColor}16; color: ${p.accentColor};`}
+              >
+                {overall}%
+              </span>
+            </div>
+
+            <div class="mt-5 grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+              {[
+                { label: 'Dialog & Cerita Utama', val: p.progress.dialog },
+                { label: 'UI, Menu & Item', val: p.progress.ui },
+                { label: 'Tekstur & Gambar', val: p.progress.textures },
+                { label: 'Proofreading & QA', val: p.progress.qa },
+              ].map((layer) => (
+                <div class="rounded-xl border border-border-subtle bg-bg/60 p-3">
+                  <div class="flex items-center justify-between font-mono text-[11px]">
+                    <span class="text-ink-muted">{layer.label}</span>
+                    <span class="font-semibold text-ink">{layer.val}%</span>
+                  </div>
+                  <div class="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+                    <div
+                      class:list={['h-full rounded-full', layer.val > 0 && layer.val < 100 && 'progress-sheen']}
+                      style={`width: ${layer.val}%; background: linear-gradient(90deg, ${p.accentColor}, #6366F1);`}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Before / After Slider -->
+        {p.beforeAfter.length > 0 && (
+          <section id="komparasi" class="scroll-mt-24 space-y-3">
+            <div>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                Komparasi Visual
+              </span>
+              <h2 class="font-display text-xl font-bold text-ink">
+                Before / After Terjemahan
+              </h2>
+            </div>
+            <BeforeAfterSlider
+              client:load
+              items={p.beforeAfter}
+              accentColor={p.accentColor}
+            />
+          </section>
+        )}
+
+        <!-- Screenshot Gallery (untuk karya dengan screenshot hasil terjemahan/app) -->
+        {p.screenshots.length > 0 && (
+          <section id="galeri" class="scroll-mt-24 space-y-3">
+            <div>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                Pratinjau In-Game
+              </span>
+              <h2 class="font-display text-xl font-bold text-ink">
+                Screenshot Hasil Terjemahan
+              </h2>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              {p.screenshots.map((src, idx) => (
+                <a
+                  href={src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="glass-panel group block overflow-hidden rounded-2xl transition hover:border-accent/50"
+                >
+                  <div class="relative aspect-video overflow-hidden bg-bg">
+                    <img
+                      src={src}
+                      alt={`${p.title} — Screenshot ${idx + 1}`}
+                      loading="lazy"
+                      class="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                    />
+                    <span class="absolute right-2.5 bottom-2.5 rounded-md border border-white/15 bg-black/65 px-2 py-0.5 font-mono text-[10px] text-slate-200 opacity-0 backdrop-blur-sm transition group-hover:opacity-100">
+                      Perbesar ↗
+                    </span>
+                  </div>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Ringkasan & Markdown Body -->
+        <section id="ringkasan" class="scroll-mt-24 space-y-5">
+          {p.highlights.length > 0 && (
+            <div class="glass-panel rounded-2xl p-5 sm:p-6">
+              <h2 class="font-display text-lg font-bold text-ink">
+                Sorotan Utama
+              </h2>
+              <ul class="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {p.highlights.map((hl) => (
+                  <li class="flex items-start gap-2.5 text-sm text-ink-muted">
+                    <span
+                      class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full"
+                      style={`background-color: ${p.accentColor};`}
+                    />
+                    <span>{hl}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <div class="glass-panel rounded-2xl p-6 sm:p-7">
+            <div class="aether-prose">
+              <Content />
+            </div>
+
+            {(p.requirements || p.developerOriginal) && (
+              <div class="mt-6 grid grid-cols-1 gap-3 border-t border-border-subtle pt-5 text-xs sm:grid-cols-2">
+                {p.requirements && (
+                  <div class="rounded-xl border border-border-subtle bg-bg/60 p-3">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                      Kebutuhan Sistem
+                    </div>
+                    <div class="mt-1 text-ink">{p.requirements}</div>
+                  </div>
+                )}
+                {p.developerOriginal && (
+                  <div class="rounded-xl border border-border-subtle bg-bg/60 p-3">
+                    <div class="font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                      Developer Asli Game
+                    </div>
+                    <div class="mt-1 text-ink">{p.developerOriginal}</div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {p.tags.length > 0 && (
+              <div class="mt-6 flex flex-wrap items-center gap-1.5 border-t border-border-subtle pt-4">
+                {p.tags.map((tag) => (
+                  <a
+                    href={`/projects?q=${encodeURIComponent(tag)}`}
+                    class="rounded-full border border-border-subtle bg-surface-elevated px-2.5 py-0.5 font-mono text-[10px] text-ink-muted transition hover:border-accent/45 hover:text-accent"
+                  >
+                    #{tag}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        <!-- Interactive Installation Wizard -->
+        {p.installSteps.length > 0 && (
+          <section id="cara-pasang" class="scroll-mt-24 space-y-3">
+            <div>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                Checklist Interaktif
+              </span>
+              <h2 class="font-display text-xl font-bold text-ink">
+                Cara Pasang &amp; Instalasi
+              </h2>
+              <p class="mt-1 text-xs text-ink-muted">
+                Centang setiap langkah saat selesai — progresmu tersimpan otomatis di browser.
+              </p>
+            </div>
+            <InstallWizard
+              client:visible
+              projectSlug={entry.id}
+              groups={p.installSteps}
+            />
+          </section>
+        )}
+
+        <!-- Changelog Timeline -->
+        {p.changelog.length > 0 && (
+          <section id="changelog" class="scroll-mt-24 space-y-3">
+            <div>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                Riwayat Versi
+              </span>
+              <h2 class="font-display text-xl font-bold text-ink">
+                Changelog
+              </h2>
+            </div>
+
+            <div class="glass-panel divide-y divide-border-subtle rounded-2xl p-5 sm:p-6">
+              {p.changelog.map((rel, idx) => (
+                <div class="py-4 first:pt-0 last:pb-0">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <span
+                      class:list={[
+                        'rounded-full border px-2.5 py-0.5 font-mono text-xs font-semibold',
+                        idx === 0
+                          ? 'border-accent/45 bg-accent/14 text-accent'
+                          : 'border-border-subtle bg-surface-elevated text-ink-muted',
+                      ]}
+                    >
+                      v{rel.version}
+                    </span>
+                    <span class="font-mono text-xs text-ink-faint">{rel.date}</span>
+                    {idx === 0 && (
+                      <span class="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-emerald-400">
+                        Terbaru
+                      </span>
+                    )}
+                    {rel.highlight && (
+                      <span class="text-xs font-medium text-ink">· {rel.highlight}</span>
+                    )}
+                  </div>
+                  <ul class="mt-2.5 space-y-1.5 pl-4 text-sm text-ink-muted list-disc">
+                    {rel.changes.map((c) => (
+                      <li>{c}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <!-- Translator's Glossary / Lore Notes -->
+        {p.glossary.length > 0 && (
+          <section id="glosarium" class="scroll-mt-24 space-y-3">
+            <div>
+              <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+                Translator's Lore Notes
+              </span>
+              <h2 class="font-display text-xl font-bold text-ink">
+                Glosarium &amp; Catatan Penerjemah
+              </h2>
+              <p class="mt-1 text-xs text-ink-muted">
+                Kenapa istilah tertentu diadaptasi demikian agar terasa alami dalam Bahasa Indonesia.
+              </p>
+            </div>
+
+            <div class="glass-panel overflow-hidden rounded-2xl">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs">
+                  <thead class="border-b border-border-subtle bg-surface-elevated/70 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                    <tr>
+                      <th class="px-4 py-3">Istilah Asli</th>
+                      <th class="px-4 py-3">Terjemahan ID</th>
+                      <th class="px-4 py-3">Catatan Adaptasi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-border-subtle">
+                    {p.glossary.map((row) => (
+                      <tr class="transition hover:bg-surface-elevated/35">
+                        <td class="px-4 py-3 font-mono text-ink-muted">{row.original}</td>
+                        <td class="px-4 py-3 font-semibold text-accent">{row.translated}</td>
+                        <td class="px-4 py-3 leading-relaxed text-ink-muted">{row.note}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <!-- Legal Patch Disclaimer -->
+        {p.type === 'patch' && (
+          <div class="rounded-2xl border border-border-subtle bg-surface-elevated/55 p-4 text-xs leading-relaxed text-ink-muted">
+            <strong class="text-ink">Disclaimer Legalitas:</strong> Patch ini adalah karya terjemahan
+            penggemar secara non-komersial dan <strong>hanya berisi data selisih/terjemahan</strong>{' '}
+            (tidak menyertakan file game asli, ISO, maupun ROM). Pengguna wajib memiliki salinan
+            game resmi yang sah.
+          </div>
+        )}
+
+        <!-- Request Game & Saweria Callout (otomatis tampil di setiap postingan) -->
+        <div class="glass-panel flex flex-col gap-4 rounded-2xl p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div class="space-y-1">
+            <div class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+              Request &amp; Dukungan
+            </div>
+            <h3 class="font-display text-base font-bold text-ink">
+              Ingin Request Game atau Aplikasi Lain?
+            </h3>
+            <p class="text-xs leading-relaxed text-ink-muted">
+              Punya game favorit yang ingin dimainkan dalam Bahasa Indonesia? Lihat panduan lengkap
+              cara request atau kirim usulanmu langsung.
+            </p>
+          </div>
+          <div class="flex shrink-0 flex-wrap gap-2">
+            <a href="/request" class="btn-primary !py-2 text-xs">
+              Cara Request Game →
+            </a>
+            <a
+              href={SITE.support.saweria}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="pill-saweria inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition"
+            >
+              <span>Dukung di Saweria</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Giscus Discussion -->
+        <section id="diskusi" class="scroll-mt-24 space-y-3">
+          <div>
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-widest text-accent">
+              Komunitas
+            </span>
+            <h2 class="font-display text-xl font-bold text-ink">
+              Komentar &amp; Tanya Jawab
+            </h2>
+          </div>
+          <GiscusComments
+            client:visible
+            enabled={SITE.giscus.enabled}
+            repo={SITE.giscus.repo}
+            repoId={SITE.giscus.repoId}
+            category={SITE.giscus.category}
+            categoryId={SITE.giscus.categoryId}
+          />
+        </section>
+      </div>
+
+      <!-- RIGHT STICKY DOWNLOAD PANEL (4 cols) -->
+      <aside class="lg:sticky lg:top-24 lg:col-span-4">
+        <DownloadCard
+          client:load
+          projectTitle={p.title}
+          projectSlug={entry.id}
+          type={p.type}
+          version={p.version}
+          updatedDateLabel={formatDateID(p.updatedDate)}
+          fileSize={p.fileSize}
+          downloadCount={p.downloadCount}
+          status={p.status}
+          targetGameVersion={p.targetGameVersion}
+          patchFormat={p.patchFormat}
+          license={p.license}
+          sha256={p.sha256}
+          virusTotalUrl={p.virusTotalUrl}
+          virusTotalSummary={p.virusTotalSummary}
+          githubRepo={p.githubRepo}
+          isSample={p.isSample}
+          accentColor={p.accentColor}
+          primaryDownload={p.downloads?.primary}
+          mirrors={p.downloads?.mirrors ?? []}
+          reportRepoUrl={SITE.github.repoUrl}
+          supportLinks={SITE.support}
+        />
+      </aside>
+    </div>
+
+    <!-- Related Projects -->
+    {related.length > 0 && (
+      <section class="mt-20 border-t border-border-subtle pt-12">
+        <div class="mb-6 flex items-center justify-between">
+          <h2 class="font-display text-xl font-bold text-ink">Karya Lainnya di {SITE.name}</h2>
+          <a href="/projects" class="font-mono text-xs text-accent hover:underline">
+            Lihat semua →
+          </a>
+        </div>
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+          {related.map((item) => (
+            <ProjectCard entry={item} />
+          ))}
+        </div>
+      </section>
+    )}
+  </article>
+</BaseLayout>
