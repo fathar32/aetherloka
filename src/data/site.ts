@@ -54,8 +54,8 @@ export const SITE = {
   support: {
     // Ganti dengan link Saweria aslimu, mis. 'https://saweria.co/usernamekamu' (1 tempat ini otomatis memperbarui seluruh tombol Saweria di website)
     saweria: 'https://saweria.co/aetherloka',
-    trakteer: 'https://trakteer.id/',
-    kofi: 'https://ko-fi.com/',
+    trakteer: '',
+    kofi: '',
   },
 
   /** Daftar platform populer yang didukung secara global di filter & katalog */

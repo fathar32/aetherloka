@@ -73,59 +73,15 @@ import { SITE } from '@/data/site';
           rel="noopener noreferrer"
           class="pill-saweria inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition"
         >
-          <span>Saweria (ID)</span>
-          <span>↗</span>
-        </a>
-        <a
-          href={SITE.support.trakteer}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="pill-trakteer inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition"
-        >
-          <span>Trakteer (ID)</span>
-          <span>↗</span>
-        </a>
-        <a
-          href={SITE.support.kofi}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="inline-flex items-center gap-2 rounded-xl border border-accent/40 bg-accent/14 px-5 py-2.5 text-sm font-semibold text-accent transition hover:bg-accent/22"
-        >
-          <span>Ko-fi (Global)</span>
+          <span>Dukung via Saweria</span>
           <span>↗</span>
         </a>
       </div>
 
       <p class="mt-4 text-xs text-ink-faint">
-        Bentuk dukungan gratis yang tak kalah berharga: bantu laporkan typo/bug di game, bagikan
-        tautan resmi ini ke teman, atau beri bintang di repositori GitHub kami.
+        Bentuk dukungan gratis yang tak kalah berharga: bantu laporkan typo/bug di game atau bagikan
+        tautan resmi ini ke teman.
       </p>
-    </div>
-
-    <!-- Social & Contact -->
-    <div class="glass-panel rounded-2xl p-6">
-      <h2 class="font-display text-lg font-bold text-ink">Kontak &amp; Komunitas</h2>
-      <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {[
-          { label: 'GitHub', value: SITE.socials.github, href: SITE.socials.github },
-          { label: 'Discord', value: 'Server Komunitas', href: SITE.socials.discord },
-          { label: 'Telegram', value: 'Channel Update Rilis', href: SITE.socials.telegram },
-          { label: 'Email', value: SITE.author.email, href: `mailto:${SITE.author.email}` },
-        ].map((c) => (
-          <a
-            href={c.href}
-            target={c.href.startsWith('http') ? '_blank' : undefined}
-            rel={c.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-            class="flex items-center justify-between rounded-xl border border-border-subtle bg-bg/60 px-4 py-3 text-xs transition hover:border-accent/45"
-          >
-            <div>
-              <div class="font-semibold text-ink">{c.label}</div>
-              <div class="mt-0.5 truncate font-mono text-[11px] text-ink-faint">{c.value}</div>
-            </div>
-            <span class="text-accent">↗</span>
-          </a>
-        ))}
-      </div>
     </div>
   </section>
 </BaseLayout>
