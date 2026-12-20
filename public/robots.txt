@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://aetherloka.fatharasdigraa.workers.dev/sitemap-index.xml
+Sitemap: https://aetherloka.my.id/sitemap-index.xml

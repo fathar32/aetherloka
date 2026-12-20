@@ -6,7 +6,7 @@ export const SITE = {
   tagline: 'Ruang Aplikasi Mandiri & Patch Terjemahan Game Indonesia.',
   description:
     'Portal modern, bersih, dan bebas iklan untuk berbagi aplikasi mandiri serta patch terjemahan game Bahasa Indonesia di berbagai platform populer.',
-  url: 'https://aetherloka.fatharasdigraa.workers.dev',
+  url: 'https://aetherloka.my.id',
   locale: 'id_ID',
   lang: 'id',
   version: 'v1.0',
