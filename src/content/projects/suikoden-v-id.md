@@ -26,8 +26,11 @@ progress:
 
 cover: "/images/projects/suikoden-v/cover.webp"
 beforeAfter: []
-# Simpan screenshot in-game ke folder public/images/projects/suikoden-v/ (mis. ss-1.webp, ss-2.webp) lalu kabari saya untuk dipasangkan:
-screenshots: []
+screenshots:
+  - "/images/projects/suikoden-v/ss-1.webp"
+  - "/images/projects/suikoden-v/ss-2.webp"
+  - "/images/projects/suikoden-v/ss-3.webp"
+  - "/images/projects/suikoden-v/ss-4.webp"
 
 downloadCount: 0
 fileSize: "134,12 MB (PC) · 270,93 MB (Android)"
@@ -36,12 +39,10 @@ virusTotalSummary: "Open Source C# (source disertakan)"
 downloads:
   primary:
     label: "Unduh Patch PC v1.0 (134,12 MB)"
-    # Tempel link Google Drive SuikodenV_PS2_Patch_ID_v1.0_PC.zip di bawah ini (ganti tanda #)
-    url: "#"
+    url: "https://drive.google.com/file/d/17B8c3GRqlJJSvqUHHZgM2PrSxaK8rc8F/view?usp=drive_link"
   mirrors:
     - label: "Unduh Patch Android / Universal v1.0 (270,93 MB)"
-      # Tempel link Google Drive SuikodenV_PS2_Patch_ID_v1.0_Android_Universal.zip di bawah ini (ganti tanda #)
-      url: "#"
+      url: "https://drive.google.com/file/d/1rQ0HjOFL8EaYHTXelC23_tIDs9FLtFSh/view?usp=drive_link"
 
 highlights:
   - "100% seluruh game selesai diterjemahkan (30.112 string unik / 1.746.308 karakter dalam 12 Part & 194 Chunk) — lolos QA penuh 0 error!"
