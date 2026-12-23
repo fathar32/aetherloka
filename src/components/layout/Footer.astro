@@ -1,5 +1,6 @@
 ---
 import { SITE } from '@/data/site';
+import VisitorCounter from '@/components/interactive/VisitorCounter';
 const year = new Date().getFullYear();
 ---
 
@@ -28,9 +29,12 @@ const year = new Date().getFullYear();
         <p class="max-w-sm text-xs leading-relaxed text-ink-muted">
           {SITE.description}
         </p>
-        <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-1.5 text-[11px] text-emerald-400">
-          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
-          <span>100% Gratis · Bebas Iklan · Hanya File Patch &amp; Aplikasi Orisinal</span>
+        <div class="flex flex-col items-start gap-2.5 pt-0.5">
+          <div class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/8 px-3 py-1.5 text-[11px] text-emerald-400">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span>100% Gratis · Bebas Iklan · Hanya File Patch &amp; Aplikasi Orisinal</span>
+          </div>
+          <VisitorCounter client:load variant="footer" />
         </div>
       </div>
 

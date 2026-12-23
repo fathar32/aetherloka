@@ -3,11 +3,11 @@ import { getCollection } from 'astro:content';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import ProjectCard from '@/components/ui/ProjectCard.astro';
 import BeforeAfterSlider from '@/components/interactive/BeforeAfterSlider';
+import VisitorCounter from '@/components/interactive/VisitorCounter';
 import {
   SITE,
   STATUS_META,
   calculateOverallProgress,
-  formatNumberID,
 } from '@/data/site';
 
 const allProjects = await getCollection('projects');
@@ -18,7 +18,6 @@ const sorted = [...allProjects].sort(
 const featured = sorted.find((p) => p.data.featured) ?? sorted[0];
 const featuredOverall = featured ? calculateOverallProgress(featured.data.progress) : null;
 
-const totalDownloads = allProjects.reduce((sum, p) => sum + p.data.downloadCount, 0);
 const releasedCount = allProjects.filter((p) => p.data.status === 'released').length;
 const patchCount = allProjects.filter((p) => p.data.type === 'patch').length;
 const appCount = allProjects.filter((p) => p.data.type === 'app').length;
@@ -189,32 +188,23 @@ const hasSampleData = allProjects.some((p) => p.data.isSample);
 
       <!-- KPI TELEMETRY BAR -->
       <div class="mt-12 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
-        {[
-          {
-            value: `${allProjects.length}`,
-            label: 'Total Karya',
-            sub: appCount > 0 ? `${patchCount} Patch · ${appCount} Aplikasi` : `${patchCount} Patch Game Indonesia`,
-          },
-          totalDownloads > 0
-            ? {
-                value: `${formatNumberID(totalDownloads)}+`,
-                label: 'Total Unduhan',
-                sub: 'Direct & Bebas Safelink',
-              }
-            : {
-                value: `${releasedCount}`,
-                label: 'Rilisan Siap Main',
-                sub: '100% Terverifikasi QA',
-              },
-          { value: `${SITE.platforms.length}`, label: 'Dukungan Platform', sub: 'PC, Mobile & Konsol' },
-          { value: '0', label: 'Iklan & Safelink', sub: '100% Bersih & Aman' },
-        ].map((stat) => (
-          <div class="glass-panel rounded-2xl px-4 py-4 sm:px-5">
-            <div class="font-mono text-2xl font-bold text-ink sm:text-3xl">{stat.value}</div>
-            <div class="mt-1 text-xs font-semibold text-ink-muted">{stat.label}</div>
-            <div class="mt-0.5 font-mono text-[10px] text-ink-faint">{stat.sub}</div>
+        <div class="glass-panel rounded-2xl px-4 py-4 sm:px-5">
+          <div class="font-mono text-2xl font-bold text-ink sm:text-3xl">{allProjects.length}</div>
+          <div class="mt-1 text-xs font-semibold text-ink-muted">Total Karya</div>
+          <div class="mt-0.5 font-mono text-[10px] text-ink-faint">
+            {appCount > 0
+              ? `${patchCount} Patch · ${appCount} Aplikasi`
+              : `${releasedCount} Patch Siap Main`}
           </div>
-        ))}
+        </div>
+
+        <VisitorCounter client:load variant="cards" />
+
+        <div class="glass-panel rounded-2xl px-4 py-4 sm:px-5">
+          <div class="font-mono text-2xl font-bold text-ink sm:text-3xl">0</div>
+          <div class="mt-1 text-xs font-semibold text-ink-muted">Iklan &amp; Safelink</div>
+          <div class="mt-0.5 font-mono text-[10px] text-ink-faint">100% Bersih &amp; Aman</div>
+        </div>
       </div>
 
       <!-- QUICK PLATFORM FILTER STRIP -->
