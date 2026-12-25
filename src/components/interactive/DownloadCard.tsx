@@ -1,5 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import {
+  DOWNLOAD_UPDATED_EVENT,
+  getCachedDownloadCount,
+  getProjectDownloads,
+  recordProjectDownload,
+} from '@/lib/downloadCounter';
 import {
   Download,
   ShieldCheck,
@@ -79,8 +85,11 @@ export default function DownloadCard({
 }: DownloadCardProps) {
   const [liveVersion, setLiveVersion] = useState(version);
   const [liveDownloads, setLiveDownloads] = useState(downloadCount);
+  const [downloadLoading, setDownloadLoading] = useState(!isSample);
   const [liveSynced, setLiveSynced] = useState(false);
+  const [versionSynced, setVersionSynced] = useState(false);
   const [copiedHash, setCopiedHash] = useState(false);
+  const hasRecordedClickRef = useRef(false);
 
   // Polite Support Modal (tampil setelah klik download — tidak menahan file!)
   const [downloadModal, setDownloadModal] = useState<{ label: string; isDemo: boolean } | null>(
@@ -113,6 +122,46 @@ export default function DownloadCard({
     return () => window.removeEventListener('keydown', onKey);
   }, [downloadModal, reportOpen]);
 
+  // Sinkronkan jumlah unduhan permanen dari server live agar tidak reset saat refresh
+  useEffect(() => {
+    if (isSample) {
+      setDownloadLoading(false);
+      return;
+    }
+
+    let active = true;
+    hasRecordedClickRef.current = false;
+
+    const cached = getCachedDownloadCount(projectSlug, downloadCount);
+    if (cached !== null) {
+      setLiveDownloads(cached);
+      setDownloadLoading(false);
+    }
+
+    const onUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ slug: string; count: number }>).detail;
+      if (!active || !detail || detail.slug !== projectSlug) return;
+      setLiveDownloads(detail.count);
+      setDownloadLoading(false);
+    };
+
+    window.addEventListener(DOWNLOAD_UPDATED_EVENT, onUpdated);
+
+    getProjectDownloads(projectSlug, downloadCount, { forceFresh: true }).then((res) => {
+      if (!active) return;
+      setLiveDownloads((prev) =>
+        hasRecordedClickRef.current ? Math.max(prev, res.count) : res.count
+      );
+      if (res.synced) setLiveSynced(true);
+      setDownloadLoading(false);
+    });
+
+    return () => {
+      active = false;
+      window.removeEventListener(DOWNLOAD_UPDATED_EVENT, onUpdated);
+    };
+  }, [projectSlug, downloadCount, isSample]);
+
   // Optional GitHub Releases Auto-Sync (aktif otomatis untuk repo asli)
   useEffect(() => {
     if (!githubRepo || isSample || githubRepo.includes('username-github-kamu')) return;
@@ -126,15 +175,18 @@ export default function DownloadCard({
         if (!active || !data) return;
         if (data.tag_name) {
           setLiveVersion(String(data.tag_name).replace(/^v/i, ''));
+          setVersionSynced(true);
         }
         if (Array.isArray(data.assets) && data.assets.length > 0) {
           const total = data.assets.reduce(
             (sum: number, a: { download_count?: number }) => sum + (a.download_count || 0),
             0
           );
-          if (total > 0) setLiveDownloads(total);
+          if (total > 0) {
+            setLiveDownloads((prev) => Math.max(prev, total));
+            setLiveSynced(true);
+          }
         }
-        setLiveSynced(true);
       })
       .catch(() => {
         // fallback diam-diam ke data statis dari Markdown
@@ -156,13 +208,24 @@ export default function DownloadCard({
     }
   };
 
+  const handleRealDownloadClick = (label: string) => {
+    hasRecordedClickRef.current = true;
+    setDownloadLoading(false);
+    setDownloadModal({ label, isDemo: false });
+    void recordProjectDownload(projectSlug, downloadCount, liveDownloads).then((res) => {
+      setLiveDownloads(res.count);
+      if (res.synced) setLiveSynced(true);
+    });
+  };
+
   const triggerDownload = (link: DownloadLink) => {
     const isDemo = isSample || !link.url || link.url === '#' || link.url.includes('example');
-    setLiveDownloads((c) => c + 1);
-    setDownloadModal({ label: link.label, isDemo });
-    if (!isDemo) {
-      window.open(link.url, '_blank', 'noopener,noreferrer');
+    if (isDemo) {
+      setDownloadModal({ label: link.label, isDemo: true });
+      return;
     }
+    handleRealDownloadClick(link.label);
+    window.open(link.url, '_blank', 'noopener,noreferrer');
   };
 
   const buildReportBody = () => {
@@ -242,7 +305,7 @@ export default function DownloadCard({
               }}
             >
               v{liveVersion}
-              {liveSynced && (
+              {versionSynced && (
                 <RefreshCw className="h-2.5 w-2.5" aria-label="Tersinkron dari GitHub" />
               )}
             </span>
@@ -269,9 +332,20 @@ export default function DownloadCard({
                 <Download className="h-3.5 w-3.5 text-ink-faint" />
                 Total Unduhan
               </dt>
-              <dd className="font-mono font-medium text-ink">
-                {formatNumber(liveDownloads)}×
-                {liveSynced && <span className="ml-1 text-[10px] text-emerald-400">LIVE</span>}
+              <dd className="inline-flex items-center gap-1.5 font-mono font-medium text-ink">
+                {downloadLoading ? (
+                  <span className="inline-block h-4 w-10 animate-pulse rounded bg-surface-elevated align-middle" />
+                ) : (
+                  <span>{formatNumber(liveDownloads)}×</span>
+                )}
+                {liveSynced && (
+                  <span
+                    className="badge-status-released rounded-full px-1.5 py-0.5 text-[9px] font-semibold leading-none"
+                    title="Tersimpan live secara permanen"
+                  >
+                    LIVE
+                  </span>
+                )}
               </dd>
             </div>
             {targetGameVersion && (
@@ -313,10 +387,7 @@ export default function DownloadCard({
                       href={item.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => {
-                        setLiveDownloads((c) => c + 1);
-                        setDownloadModal({ label: item.label, isDemo: false });
-                      }}
+                      onClick={() => handleRealDownloadClick(item.label)}
                       className="btn-primary w-full justify-center px-3.5 py-3 text-center text-xs leading-snug sm:text-[13px]"
                     >
                       <Download className="h-4 w-4 shrink-0" />

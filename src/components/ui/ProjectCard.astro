@@ -101,8 +101,79 @@ const overall = calculateOverallProgress(p.progress);
 
       <div class="flex items-center justify-between border-t border-border-subtle pt-2.5 font-mono text-[10px] text-ink-faint">
         <span>{overall === null ? p.fileSize : formatDateID(p.updatedDate)}</span>
-        <span class="text-ink-muted">↓ {formatNumberID(p.downloadCount)}×</span>
+        <span
+          class="text-ink-muted"
+          data-dl-slug={entry.id}
+          data-dl-base={p.downloadCount}
+        >
+          ↓ {formatNumberID(p.downloadCount)}×
+        </span>
       </div>
     </div>
   </div>
 </a>
+
+<script>
+  import {
+    DOWNLOAD_UPDATED_EVENT,
+    getBatchProjectDownloads,
+    getCachedDownloadCount,
+  } from '@/lib/downloadCounter';
+
+  const fmt = new Intl.NumberFormat('id-ID');
+  let lastSyncAt = 0;
+
+  function renderCount(el: Element, count: number) {
+    el.textContent = `↓ ${fmt.format(count)}×`;
+  }
+
+  async function syncProjectCardDownloads() {
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>('[data-dl-slug]'));
+    if (nodes.length === 0) return;
+
+    const now = Date.now();
+    const forceFresh = now - lastSyncAt > 1000;
+    lastSyncAt = now;
+
+    // Tampilkan cache sesi dulu jika ada agar tidak kedip ke 0 saat pindah halaman
+    for (const el of nodes) {
+      const slug = el.dataset.dlSlug;
+      const base = Number(el.dataset.dlBase ?? '0') || 0;
+      if (!slug) continue;
+      const cached = getCachedDownloadCount(slug, base);
+      if (cached !== null) renderCount(el, cached);
+    }
+
+    const items = nodes
+      .map((el) => ({
+        slug: el.dataset.dlSlug ?? '',
+        baseCount: Number(el.dataset.dlBase ?? '0') || 0,
+      }))
+      .filter((item) => Boolean(item.slug));
+
+    const counts = await getBatchProjectDownloads(items, { forceFresh });
+    for (const el of nodes) {
+      const slug = el.dataset.dlSlug;
+      if (slug && typeof counts[slug] === 'number') {
+        renderCount(el, counts[slug]);
+      }
+    }
+  }
+
+  const w = window as Window & { __aetherlokaCardsDlBound?: boolean };
+  if (!w.__aetherlokaCardsDlBound) {
+    w.__aetherlokaCardsDlBound = true;
+    document.addEventListener('astro:page-load', () => {
+      void syncProjectCardDownloads();
+    });
+    window.addEventListener(DOWNLOAD_UPDATED_EVENT, (evt) => {
+      const detail = (evt as CustomEvent<{ slug: string; count: number }>).detail;
+      if (!detail?.slug) return;
+      document
+        .querySelectorAll<HTMLElement>(`[data-dl-slug="${CSS.escape(detail.slug)}"]`)
+        .forEach((el) => renderCount(el, detail.count));
+    });
+  }
+
+  void syncProjectCardDownloads();
+</script>

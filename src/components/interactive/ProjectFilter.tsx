@@ -8,6 +8,11 @@ import {
   Download,
   RotateCcw,
 } from 'lucide-react';
+import {
+  DOWNLOAD_UPDATED_EVENT,
+  getBatchProjectDownloads,
+  getCachedDownloadCount,
+} from '@/lib/downloadCounter';
 
 export interface CatalogProjectItem {
   id: string;
@@ -45,6 +50,7 @@ export default function ProjectFilter({ projects, allPlatforms }: ProjectFilterP
   const [langFilter, setLangFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'updated' | 'popular' | 'progress' | 'title'>('updated');
   const [query, setQuery] = useState('');
+  const [liveCounts, setLiveCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -57,6 +63,39 @@ export default function ProjectFilter({ projects, allPlatforms }: ProjectFilterP
     if (s) setStatusFilter(s);
     if (q) setQuery(q);
   }, []);
+
+  useEffect(() => {
+    let active = true;
+
+    const initialCached: Record<string, number> = {};
+    for (const p of projects) {
+      const c = getCachedDownloadCount(p.id, p.downloadCount);
+      if (c !== null) initialCached[p.id] = c;
+    }
+    if (Object.keys(initialCached).length > 0) {
+      setLiveCounts((prev) => ({ ...initialCached, ...prev }));
+    }
+
+    const onUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ slug: string; count: number }>).detail;
+      if (!active || !detail?.slug) return;
+      setLiveCounts((prev) => ({ ...prev, [detail.slug]: detail.count }));
+    };
+
+    window.addEventListener(DOWNLOAD_UPDATED_EVENT, onUpdated);
+
+    getBatchProjectDownloads(
+      projects.map((p) => ({ slug: p.id, baseCount: p.downloadCount })),
+      { forceFresh: true }
+    ).then((counts) => {
+      if (active) setLiveCounts((prev) => ({ ...prev, ...counts }));
+    });
+
+    return () => {
+      active = false;
+      window.removeEventListener(DOWNLOAD_UPDATED_EVENT, onUpdated);
+    };
+  }, [projects]);
 
   const languages = useMemo(() => {
     const set = new Set<string>();
@@ -81,12 +120,16 @@ export default function ProjectFilter({ projects, allPlatforms }: ProjectFilterP
     });
 
     return [...list].sort((a, b) => {
-      if (sortBy === 'popular') return b.downloadCount - a.downloadCount;
+      if (sortBy === 'popular') {
+        const countA = liveCounts[a.id] ?? a.downloadCount;
+        const countB = liveCounts[b.id] ?? b.downloadCount;
+        return countB - countA;
+      }
       if (sortBy === 'progress') return (b.overallProgress ?? 100) - (a.overallProgress ?? 100);
       if (sortBy === 'title') return a.title.localeCompare(b.title, 'id');
       return b.updatedTimestamp - a.updatedTimestamp;
     });
-  }, [projects, typeFilter, platformFilter, statusFilter, langFilter, sortBy, query]);
+  }, [projects, liveCounts, typeFilter, platformFilter, statusFilter, langFilter, sortBy, query]);
 
   const activeFiltersCount =
     (typeFilter !== 'all' ? 1 : 0) +
@@ -362,7 +405,10 @@ export default function ProjectFilter({ projects, allPlatforms }: ProjectFilterP
                       <span>{item.fileSize}</span>
                       <span className="inline-flex items-center gap-1 text-ink-muted">
                         <Download className="h-3 w-3" />
-                        {new Intl.NumberFormat('id-ID').format(item.downloadCount)}×
+                        {new Intl.NumberFormat('id-ID').format(
+                          liveCounts[item.id] ?? item.downloadCount
+                        )}
+                        ×
                       </span>
                     </div>
                   )}
@@ -372,7 +418,10 @@ export default function ProjectFilter({ projects, allPlatforms }: ProjectFilterP
                       <span>{item.updatedLabel}</span>
                       <span className="inline-flex items-center gap-1 text-ink-muted">
                         <Download className="h-3 w-3" />
-                        {new Intl.NumberFormat('id-ID').format(item.downloadCount)}×
+                        {new Intl.NumberFormat('id-ID').format(
+                          liveCounts[item.id] ?? item.downloadCount
+                        )}
+                        ×
                       </span>
                     </div>
                   )}
